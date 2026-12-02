@@ -36,25 +36,25 @@ The logo is "Portal": a tunnel seen slightly off-axis, two light bands receding 
 
 ## Screenshots
 
-The page has 8 named screenshot slots in its dashboard section, listed in `lib/slots.json` with their alt text and captions. A slot without an image shows a clearly marked placeholder with the expected file name. The images in `public/images/` were taken on v0.10.0; they are being retaken on v0.22.0 under the same slot names (in omg-assets, branch `screenshots/v0.22.0`). Check every slot's alt text and caption against the new captures.
+The page has 8 named screenshot slots in its dashboard section, listed in `lib/slots.json` with their alt text and captions. A slot without an image shows a clearly marked placeholder with the expected file name. The images in `public/images/` were taken on v0.22.0 from the fictional demo installation (omg-assets, branch `screenshots/v0.22.0`), and each slot's alt text was written from its image. When you replace an image, rewrite its alt text and check its caption the same way.
 
 ```sh
 npm run images   # copy the screenshots that exist into public/images as WebP, record their sizes
 npm run og       # rebuild the Open Graph card and icons
 ```
 
-Commit the results (`public/images/`, `lib/screenshots.json`, `public/og.png`, icons). Screenshots come from a fictional demo installation in `../omg-assets/screenshots/`; set `SCREENSHOTS_DIR` to read from another directory. For each slot the script looks for `file` (or the slot's own name) and, if that's missing, the slot's `interimFile`, recording `"interim": true` in `lib/screenshots.json`. When the captures arrive, check each slot's alt text and caption against its image: they were written from the gateway's docs, before any capture existed.
+Commit the results (`public/images/`, `lib/screenshots.json`, `public/og.png`, icons). Screenshots come from a fictional demo installation in `../omg-assets/screenshots/`; set `SCREENSHOTS_DIR` to read from another directory. For each slot the script looks for `file` (or the slot's own name) and, if that's missing, the slot's `interimFile`, recording `"interim": true` in `lib/screenshots.json`.
 
 | Slot | Shows |
 |---|---|
-| `admin-usage` | Admin › Usage & costs, Overview tab: settled, held and unknown cost (also used by `public/og.png`) |
-| `admin-limits` | Admin › Settings › Defaults & limits, including the key issuance rows |
-| `workspace-models` | Workspace › Models |
-| `workspace-keys` | Workspace › API keys, with the 24-hour issuance count and key safety badges |
-| `workspace-logs` | Workspace › Logs › Requests, with the Refresh action |
+| `admin-usage` | Admin › Usage & costs, Overview tab: spend with the amount on hold, requests, tokens and daily spend (also used by `public/og.png`) |
+| `admin-limits` | Admin › Settings › Defaults & limits, Team default, including the key issuance rows and a monthly budget |
+| `workspace-models` | Workspace › Models for a Team, with two models ticked for comparison |
+| `workspace-keys` | Workspace › API keys, with the 24-hour issuance counts and key safety badges |
+| `workspace-logs` | Workspace › Logs › Requests, with requests refused by guardrails and guardrail decisions |
 | `admin-connections` | Admin › Connections |
-| `admin-key-safety` | Admin › Records › Key safety |
-| `batch-detail` | A batch page |
+| `admin-key-safety` | Admin › Records › Key safety, as a Platform Auditor (read-only) |
+| `batch-detail` | A running gateway batch, waiting at its batch limit |
 
 ## Local development
 
