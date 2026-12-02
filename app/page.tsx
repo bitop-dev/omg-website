@@ -5,16 +5,15 @@ import { ButtonLink, CheckList, CodeBlock, Eyebrow, Note, SectionHeading, Strong
 import { site } from "@/lib/site";
 
 /*
- * Every claim here is checked against Open Model Gateway v0.10.0 (tag v0.10.0 of
+ * Every claim here is checked against Open Model Gateway v0.22.0 (tag v0.22.0 of
  * github.com/bitop-dev/open-model-gateway): README.md, CHANGELOG.md,
  * docs/roadmap.md, docs/architecture.md, docs/kubernetes.md, docs/operations.md,
- * docs/protocol-matrix.md, docs/threat-model.md, docs/releases/v0.6.1.md to
- * v0.10.0.md, and the feature docs in docs/. Keep it that way: shipped behaviour
- * only, and planned work only as planned (docs/roadmap.md). No capacity or
- * throughput numbers belong on this page: there is no certified capacity number
- * yet (https://github.com/bitop-dev/open-model-gateway/issues/132 is open).
- * Historical failover work: https://github.com/bitop-dev/open-model-gateway/issues/149
- * and https://github.com/bitop-dev/open-model-gateway/issues/391 are closed.
+ * docs/protocol-matrix.md, docs/guardrails-design.md, docs/threat-model.md,
+ * docs/releases/v0.10.1.md to v0.22.0.md, and the feature docs in docs/, with UI
+ * names from apps/web/src. Keep it that way: shipped behaviour only, and planned
+ * work only as planned (docs/roadmap.md). No capacity or throughput numbers
+ * belong on this page: there is no certified capacity number (docs/roadmap.md,
+ * "certified capacity (#132/#149)" under still not delivered).
  */
 
 export default function Home() {
@@ -168,6 +167,7 @@ function FlowArrow() {
 const gatewaySteps: { title: string; body: string }[] = [
   { title: "Identify", body: "The API key names one workspace. Revoked, expired or orphaned keys stop here." },
   { title: "Authorise", body: "The model must be in the workspace's catalog and allowed for this key." },
+  { title: "Check", body: "Guardrails, if set, look for secrets, personal data and your own patterns; a blocked request reserves nothing." },
   { title: "Reserve", body: "Every applicable limit and budget is checked, and the worst-case cost is held." },
   { title: "Route", body: "Priority, weight and residency pick the deployment; fallbacks only if you allow them." },
   { title: "Settle", body: "The provider's reported usage is priced exactly. Unknown usage keeps its hold." },
@@ -297,14 +297,16 @@ function FeatureCard({
 const endpoints: { path: string; what: string }[] = [
   { path: "/v1/chat/completions", what: "Chat, with streaming and function tools" },
   { path: "/v1/responses", what: "Responses, stateless" },
-  { path: "/v1/messages", what: "Anthropic Messages" },
+  { path: "/v1/messages", what: "Anthropic Messages, and token counting" },
   { path: "/v1/embeddings", what: "Embeddings" },
-  { path: "/v1/images/generations", what: "Image generation" },
+  { path: "/v1/images/*", what: "Image generation and edits" },
+  { path: "/v1/videos", what: "Video generation, stored by the gateway" },
   { path: "/v1/audio/*", what: "Transcription and speech" },
   { path: "/v1/realtime", what: "Realtime audio over WebSocket" },
   { path: "/v1/files", what: "Files, encrypted at rest" },
   { path: "/v1/batches", what: "Batches, for any model" },
   { path: "/v1/rerank", what: "Rerank" },
+  { path: "/v1/systemone", what: "System One, for classification" },
 ];
 
 function Features() {
@@ -325,12 +327,13 @@ function Features() {
               <div className="min-w-0">
                 <Eyebrow>APIs</Eyebrow>
                 <h3 id="feature-apis" className="mt-3 text-xl font-semibold tracking-tight text-brand-text sm:text-2xl">
-                  OpenAI and Anthropic compatible, realtime, files and batches included
+                  OpenAI and Anthropic compatible, with images, video, files and batches
                 </h3>
                 <div className="mt-3 space-y-3 leading-relaxed text-brand-muted">
                   <p>
                     Keep the SDKs your developers already use. Change the base URL and the key; the gateway speaks
-                    each protocol natively.
+                    each protocol natively. Every public route is listed in a checked-in inventory, and every route
+                    an official OpenAI or Anthropic SDK covers is run through those SDKs in CI.
                   </p>
                 </div>
                 <CheckList
@@ -340,8 +343,14 @@ function Features() {
                       Messages send text to the client as the model writes it.
                     </>,
                     <>
-                      <Strong>Realtime audio</Strong> sessions over WebSocket, with the budget reserved and settled
-                      per response.
+                      <Strong>Images in, images out:</Strong> base64 images on Chat Completions, Responses and
+                      Messages for routes you enable, uploaded images, PDFs and text files referenced by{" "}
+                      <code>file_id</code>, and image edits on OpenAI image models.
+                    </>,
+                    <>
+                      <Strong>Video</Strong> on servers of the OpenAI video contract and on OpenRouter, with finished
+                      videos stored encrypted by the gateway. <Strong>Realtime audio</Strong> sessions over WebSocket,
+                      with the budget reserved and settled per response.
                     </>,
                     <>
                       <Strong>Batches for any model:</Strong> on the provider&apos;s own batch API for OpenAI and
@@ -349,21 +358,24 @@ function Features() {
                       are checked first, with a report by line number.
                     </>,
                     <>
-                      <Strong>Claude Code</Strong> works through <code>/v1/messages</code> on native Anthropic
-                      routes, with prompt caching, thinking and images, within a documented subset.
+                      <Strong>Claude Code</Strong> works through <code>/v1/messages</code> on Anthropic,
+                      OpenAI-style and self-hosted routes, including its mid-conversation system messages, prompt
+                      caching, thinking, images and token counting, within a documented subset.
                     </>,
                     <>
                       <Strong>Anything unsupported fails clearly.</Strong> Options the gateway can&apos;t honour are
-                      rejected, never silently dropped.
+                      rejected; the few it drops by design are listed in the protocol matrix.
                     </>,
                   ]}
                 />
                 <Note>
                   Each endpoint supports a documented subset of its protocol, published as an{" "}
                   <TextLink href={site.inferenceOpenApiUrl}>OpenAPI 3.1 contract</TextLink> that is checked against
-                  the gateway itself. Responses and Messages stream text as it&apos;s
-                  generated, but deliver tool calls whole, after the text. Image input is limited to base64 images on
-                  native Anthropic routes.
+                  the gateway itself, and an SDK inventory says what happens to every field the official SDKs
+                  document. Responses and translated Messages stream text as it&apos;s generated, but deliver tool
+                  calls whole, after the text. Image URLs and audio input are refused. Bedrock refuses the thinking
+                  controls and cache hints Claude Code sends by default, and no certified Claude Code run has been
+                  done.
                 </Note>
               </div>
               <div className="min-w-0 self-start overflow-x-auto rounded-card border border-brand-border-emphasis bg-brand-surface-sunken">
@@ -414,18 +426,23 @@ function Features() {
                 addresses, with redirects and proxies off.
               </>,
               <>
-                <Strong>Routing</Strong> by priority and weight, with residency labels and a cooldown for failing
-                deployments. Up to three attempts, only when you allow it, and never after a stream has started.
+                <Strong>Routing</Strong> by priority and weight, with residency labels re-checked at admission and a
+                cooldown for failing deployments, after which one real request tests the route before traffic
+                returns. Up to three attempts, only when you allow it, and never after a stream has started.
+              </>,
+              <>
+                <Strong>Drains</Strong> take a route or a whole connection out of service, with a reason and an
+                optional end, while requests already running finish.
               </>,
               // docs/batches.md#scheduling-on-self-hosted-models
               <>
                 <Strong>Batches wait for capacity</Strong> on self-hosted models: a per-route limit, yielding to live
-                traffic, an optional server load signal and time window.
+                traffic, an optional server load signal (also behind an authenticating proxy) and time window.
               </>,
             ]}
           />
 
-          {/* Scale: docs/kubernetes.md, postgresql-ha.md, releases/v0.4.0.md, v0.5.0.md, v0.6.0.md, v0.8.0.md, v0.9.3.md */}
+          {/* Scale: docs/kubernetes.md, postgresql-ha.md, operations.md (connection bounds), releases/v0.4.0.md, v0.5.0.md, v0.9.3.md, v0.20.0.md, v0.21.0.md, v0.22.0.md */}
           <FeatureCard
             id="feature-scale"
             icon={<Layers className="size-5" />}
@@ -440,9 +457,9 @@ function Features() {
             }
             bullets={[
               <>
-                <Strong>A one-step Kubernetes install (beta).</Strong> One <code>helm install</code> brings up the
-                gateway, an optional CloudNativePG-managed PostgreSQL cluster and pooler, and the schema: the migration
-                job waits for the database, and gateway pods wait for the schema instead of crash-looping. Backups
+                <Strong>A one-step Kubernetes install (beta).</Strong> One <code>helm install</code> with{" "}
+                <code>--set migrations.run=true</code> brings up the gateway, an optional CloudNativePG-managed
+                PostgreSQL cluster and pooler, and the schema: the migration job waits for the database, and gateway pods wait for the schema instead of crash-looping. Backups
                 can go through CloudNativePG&apos;s Barman Cloud plugin.
               </>,
               <>
@@ -461,10 +478,17 @@ function Features() {
               </>,
               <>
                 <Strong>An admission-ceiling alert</Strong> tells platform admins when one workspace or key, not the
-                installation as a whole, is nearing the request rate a single scope can sustain.
+                installation as a whole, is nearing the request rate a single scope can sustain. A request stalled
+                behind its own workspace&apos;s rows is shed with a retryable <code>503</code> instead of queueing,
+                and waiting workspaces share each replica fairly.
+              </>,
+              <>
+                <Strong>Bounded connections:</Strong> each replica times out slow and idle clients and caps open
+                connections, and Kubernetes asks liveness on a separate port, so a busy pod leaves rotation without
+                being restarted.
               </>,
             ]}
-            note={<>There is no certified capacity number yet: steady-load stalls are still being investigated, and the chart&apos;s default database size is too small for real load. See the Kubernetes docs for what is validated so far.</>}
+            note={<>There is no certified capacity number yet, and the chart&apos;s default database size is too small for real load. See the Kubernetes docs for what is validated so far.</>}
           />
 
           {/* Workspaces: docs/architecture.md, enterprise-rebuild.md, enterprise-costs.md */}
@@ -491,7 +515,12 @@ function Features() {
               </>,
               <>
                 <Strong>Access requests:</Strong> people can ask to join a Team or Project that is open to requests,
-                and its admins approve or deny.
+                and members can ask for a model from its catalog. Its owners and admins decide. Approvers see pending
+                requests in their notifications, and requesters see their own decided ones.
+              </>,
+              <>
+                <Strong>Workspace templates:</Strong> a Team or Project with its owner, members, catalogs, models and
+                limits, created in one step from a template a second platform admin has approved.
               </>,
               <>
                 <Strong>Service accounts</Strong> give applications keys that don&apos;t depend on one employee.
@@ -608,7 +637,12 @@ function Features() {
                 platform admin can&apos;t be removed by accident.
               </>,
               <>
-                <Strong>Auditors</Strong> can open every admin page and change nothing.
+                <Strong>Access reviews,</Strong> once or monthly, quarterly or yearly: each Team&apos;s and
+                Project&apos;s owners and admins keep or remove its members and keys, platform admins review the
+                Admin and Auditor roles, and a removal takes effect at once.
+              </>,
+              <>
+                <Strong>Auditors</Strong> can open every admin page except Admin API tokens, and change nothing.
               </>,
               <>
                 <Strong>Sign-in limits and sessions:</Strong> sign-in is rate-limited per address, dashboard
@@ -654,14 +688,48 @@ function Features() {
                 only its own scripts.
               </>,
               <>
-                <Strong>Revocations are final</Strong> in the database itself, and a restore can reapply every
-                revocation made after the backup.
+                <Strong>Revocations are final</Strong> in the database itself, and while the old database can still
+                be read, a restore can reapply every revocation made after the backup.
               </>,
               <>
                 <Strong>A published threat model</Strong> maps each threat to the code and tests that address it,
                 and lists what is still open.
               </>,
             ]}
+          />
+
+          {/* Guardrails: docs/guardrails-design.md, releases/v0.20.0.md, v0.21.0.md */}
+          <FeatureCard
+            id="feature-guardrails"
+            icon={<Shield className="size-5" />}
+            eyebrow="Guardrails"
+            title="Keep secrets and personal data from leaving"
+            lead={
+              <p>
+                Guardrail rules look at what people send, and optionally at what comes back, before it reaches the
+                provider or the client. They are set in layers, like limits: a workspace can only make them stricter.
+              </p>
+            }
+            bullets={[
+              <>
+                <Strong>Pattern rules</Strong> for built-in secret shapes, six kinds of personal data (validated, such
+                as card check digits) and your own patterns.
+              </>,
+              <>
+                <Strong>Monitor, block or redact</Strong> a request; monitor or block a response, or stop it
+                mid-stream.
+              </>,
+              <>
+                <Strong>Model rules</Strong> send the checked text to the System One model or LLM judge you choose
+                from your catalog, as a billed, linked request. Platform admins can allow only detectors that keep
+                text inside the gateway.
+              </>,
+              <>
+                <Strong>Decisions are recorded</Strong> with the rule and a count, never the matched text, and shown
+                in Logs.
+              </>,
+            ]}
+            note={<>Guardrails don&apos;t read images, PDFs, audio or realtime events, and a model rule can be steered. External detection services are planned, not built.</>}
           />
 
           {/* Data controls: docs/settings.md (retention), identity.md (cleanup), releases/v0.6.0.md */}
@@ -686,7 +754,8 @@ function Features() {
                 scheduled cleanup.
               </>,
               <>
-                <Strong>Legal holds</Strong> stop all removal for a person or a team while they are in place.
+                <Strong>Legal holds</Strong> stop the gateway&apos;s own removal of a person&apos;s or a team&apos;s
+                data while they are in place.
               </>,
               <>
                 <Strong>A documented retention period</Strong> for every kind of data, and what removes it.
@@ -710,7 +779,8 @@ function Features() {
             bullets={[
               <>
                 <Strong>Files are encrypted</Strong> by the gateway before they reach disk or S3-compatible storage,
-                each with its own key. File storage is off until you turn it on, with retention per kind of file.
+                each with its own key: uploads, batch results and finished videos. File storage is off until you
+                turn it on, with retention per kind of file.
                 Master keys can be rotated and retired while the gateway serves.
               </>,
               <>
@@ -772,14 +842,15 @@ function Operations() {
                 enforces the same budgets.
               </>,
               <>
-                <Strong>A locked-down container:</Strong> a signed, distroless image with no shell, non-root, a
-                read-only root filesystem and a built-in health check, plus a separate runtime database role with
-                explicit grants. Prices, the ledger and the audit log are append-only to it.
+                <Strong>A locked-down container:</Strong> a signed, distroless image for linux/amd64 and
+                linux/arm64 with no shell, non-root, a read-only root filesystem and a built-in health check, plus a
+                separate runtime database role with explicit grants. Prices, the ledger and the audit log are
+                append-only to it, and the database refuses any change to a settled cost.
               </>,
               <>
                 <Strong>Health and telemetry:</Strong> liveness and readiness endpoints, Prometheus metrics on their
-                own listener with example alert rules and a Grafana dashboard, and opt-in OpenTelemetry traces,
-                metrics and operational logs.
+                own listener with example alert rules and a Grafana dashboard, a counted cause for each database
+                accounting failure, and opt-in OpenTelemetry traces, metrics and operational logs.
               </>,
               <>
                 <Strong>Backups</Strong> with checksums, lineage checks and restores only into an empty database. Never
@@ -806,6 +877,7 @@ function Operations() {
             <ul className="mt-3 space-y-2 text-sm text-brand-muted">
               <li>The service never migrates its own database; readiness fails until the schema matches the binary.</li>
               <li>Stop every older replica first: old and new versions never share a schema.</li>
+              <li>Apply the runtime grants before the new version starts.</li>
               <li>Migrations check the existing schema before changing anything.</li>
               <li>There are no down migrations: roll back by restoring the pre-upgrade backup.</li>
             </ul>
@@ -839,7 +911,7 @@ function Screenshots() {
         <SectionHeading id="screenshots-title" eyebrow="The dashboard" title="A dashboard for workspaces and administrators">
           <p>
             Workspace admins manage their keys, models and spending. Platform admins manage connections, catalogs,
-            limits and people. Auditors see the same pages, read-only.
+            limits and people. Auditors see the same pages read-only, except Admin API tokens.
           </p>
         </SectionHeading>
         <div className="mt-12 grid gap-x-8 gap-y-12 md:grid-cols-2">
@@ -858,65 +930,65 @@ function Screenshots() {
  * A themed summary of everything since site.previousVersion, not one card per
  * release: on a new release, fold its changes into these themes (and the
  * feature cards above) and move previousVersion only when the summary is
- * rewritten. Sources: docs/releases/v0.6.1.md to v0.10.0.md.
+ * rewritten. Sources: docs/releases/v0.10.1.md to v0.22.0.md.
  */
 const docsPage = (path: string) => `${site.docsUrl}/docs/${path}`;
 
 const themes: { icon: ReactNode; title: string; body: ReactNode; href: string; link: string }[] = [
   {
-    icon: <Wallet className="size-5" />,
-    title: "Alerts, reports and costs",
+    icon: <Shield className="size-5" />,
+    title: "Guardrails",
     body: (
       <>
-        Alert email is retried per recipient and shared fairly between workspaces. Reminders go out before a key
-        expires, alerts fire for costs left unknown, and platform alerts can go to HMAC-signed webhooks. Cost
-        reports run on a schedule, a Holds view lists what is still on hold, and platform admins can compare spend
-        with Anthropic&apos;s own cost report (provider-reported costs, not an invoice).
+        Policies that monitor, block or redact secrets, personal data and your own patterns in requests, and
+        monitor, block or stop responses. Rules can also ask a System One model or an LLM judge. They are layered
+        like limits, and their decisions are recorded without the matched text.
       </>
     ),
-    href: docsPage("administration/alerts"),
-    link: "Alerts",
+    href: docsPage("administration/guardrails"),
+    link: "Guardrails",
   },
   {
     icon: <Key className="size-5" />,
-    title: "Administration and automation",
+    title: "Access you can govern",
     body: (
       <>
-        Scoped, expiring, audited admin API tokens for scripts. OpenAPI 3.1 contracts for the whole management API
-        and the supported inference API, checked against real responses. Previews before changing a route or an SSO
-        group mapping, a history of route changes, access requests, and limits on how fast keys can be issued.
+        Access reviews of members, keys and the Admin and Auditor roles, once or on a schedule. Reviewed
+        workspace templates create a Team or Project in one step. Members can request a model for their
+        workspace. Route changes apply only at the revision you reviewed, can be restored, and up to 50 routes can
+        be disabled at once.
       </>
     ),
-    href: docsPage("api/management-api"),
-    link: "Management API",
+    href: docsPage("administration/access-reviews"),
+    link: "Access reviews",
   },
   {
     icon: <Server className="size-5" />,
-    title: "Clients and telemetry",
+    title: "More of the APIs, checked against the SDKs",
     body: (
       <>
-        Claude Code on native Anthropic routes, with prompt caching, thinking and base64 images. Chat Completions
-        and Responses no longer need an output limit on priced models, embeddings can come back as base64, and SDKs
-        no longer retry permanent refusals. Inference can have its own host name, shown on key and model pages. Opt-in OpenTelemetry traces,
-        metrics and operational logs.
+        Video on OpenAI-contract servers and OpenRouter, stored by the gateway. Inline images on every protocol,
+        image edits, and uploaded files referenced by <code>file_id</code>. Messages token counting, and Claude
+        Code&apos;s current requests on Anthropic, OpenAI-style and self-hosted routes. Every public route is
+        listed in an SDK inventory, and every route an official OpenAI or Anthropic SDK covers is run through it.
       </>
     ),
-    href: docsPage("using/calling-the-api"),
-    link: "Calling the API",
+    href: docsPage("api/sdk-compatibility"),
+    link: "SDK compatibility",
   },
   {
-    icon: <Shield className="size-5" />,
-    title: "Hardening and Kubernetes",
+    icon: <Layers className="size-5" />,
+    title: "Steadier under load and failure",
     body: (
       <>
-        An explicit authorization policy for every route, reserved credential names, a supported Debian 13 runtime
-        with a refreshed trust store, and a runtime database role without temporary tables. The Helm chart adds an
-        opt-in synchronous durability policy, Barman Cloud plugin backups and tighter database permissions on new
-        installs.
+        Stalled admissions are shed instead of queueing, and workspaces share each replica fairly. Routes recover
+        through one probe request and can be drained. The gateway bounds its own connections. Batch runners are
+        fenced, finished requests settle after a client disconnects, and each database accounting failure has a
+        counted cause.
       </>
     ),
-    href: docsPage("self-hosting/kubernetes"),
-    link: "Kubernetes",
+    href: docsPage("self-hosting/scaling"),
+    link: "Scaling",
   },
 ];
 
@@ -926,8 +998,9 @@ function WhatsNew() {
       <div className="container-page">
         <SectionHeading id="whats-new-title" eyebrow="What's new" title={`What changed since ${site.previousVersion}`}>
           <p>
-            The releases up to {site.version} add alerts and reports people can act on, administration you can
-            script, and a harder default installation. Each release has its own notes, with the upgrade steps.
+            The releases up to {site.version} add guardrails, access governance, more of the inference APIs and a
+            steadier gateway. From v0.19.0 releases are published under the bitop-dev organization. Each release
+            has its own notes, with the upgrade steps.
           </p>
         </SectionHeading>
         <ul className="mt-12 grid gap-4 md:grid-cols-2">
@@ -945,7 +1018,7 @@ function WhatsNew() {
           ))}
         </ul>
 
-        {/* Breaking changes: releases/v0.7.0.md, v0.8.0.md, v0.9.0.md, v0.9.1.md, v0.10.0.md (Upgrade sections) */}
+        {/* Breaking changes: releases/v0.11.0.md to v0.22.0.md (Upgrade sections) */}
         <div className="mt-8 rounded-card border border-brand-border-emphasis bg-brand-surface-sunken p-6 sm:p-8">
           <h3 className="text-lg font-semibold text-brand-text">Upgrading from {site.previousVersion}</h3>
           <p className="mt-2 text-sm text-brand-muted">
@@ -955,22 +1028,31 @@ function WhatsNew() {
             columns
             items={[
               <>
-                <Strong>Migrations 0049 to 0068.</Strong> Back up, stop every old replica and alert worker, then run{" "}
-                <code>migrate</code>, <code>grants apply</code> and <code>grants verify</code>. There are no down
-                migrations.
+                <Strong>Migrations 0069 to 0107.</Strong> Back up, stop every old replica and batch runner, then run{" "}
+                <code>migrate</code>, <code>grants apply</code> and <code>grants verify</code> before the new version
+                starts. Several migrations scan or index large tables (request history, reservations, jobs): plan a
+                maintenance window. There are no down migrations.
               </>,
               <>
-                <Strong>Startup refuses more:</Strong> gateway-owned names in the provider or email secret
-                allowlists, and approved local endpoints in special-use address ranges (documentation, benchmarking,
-                AWS IPv6 metadata).
+                <Strong>A new image path:</Strong> from v0.19.0, <code>{site.currentImageRepository}</code> with
+                a new signing identity. Change the image repository, not just the tag.
               </>,
               <>
-                <Strong>No <code>Authorization</code> header on dashboard requests.</Strong> The management API now
-                refuses one unless it is an admin API token, so remove any your proxy adds.
+                <Strong>Startup refuses more:</Strong> <code>GATEWAY_ADMISSION_MODE=global</code>, a local
+                endpoint path containing <code>^</code>, and a connection cap not above the concurrency limit. Each
+                replica now opens its whole database pool before it&apos;s ready: check your connection budget.
               </>,
               <>
-                <Strong>A new runtime and trust store,</Strong> and no temporary tables for the runtime role: test
-                outbound TLS to private certificate chains, and give the gateway its own database.
+                <Strong>Connections and probes:</Strong> cleartext HTTP/2 is refused, your proxy&apos;s idle timeout
+                must be under 120 seconds, and the Helm chart asks liveness on the metrics port.
+              </>,
+              <>
+                <Strong>Video needs storage:</Strong> from v0.21.0, turn on video outputs, with a file store,
+                before anyone creates a video.
+              </>,
+              <>
+                <Strong>The staging script is stricter:</Strong> from v0.17.0, <code>scripts/staging.py</code>{" "}
+                refuses a <code>staging.env</code> that sets a key twice or has CRLF line endings.
               </>,
             ]}
           />
@@ -1025,7 +1107,7 @@ const requirements = [
   "Docker with Compose v2, Python 3 and curl on the host",
   "An OpenID Connect provider (authorization code with PKCE, verified email)",
   "PostgreSQL 17: included in the Compose file, or your own with TLS",
-  "S3-compatible storage or a local disk, if you want files and batches",
+  "S3-compatible storage or a local disk, if you want files, batches and video",
   "Credentials for at least one provider, or an approved self-hosted endpoint",
 ];
 
@@ -1039,13 +1121,14 @@ function SelfHost() {
             database roles and secrets in files. A helper script runs each step.
           </p>
           <p>
-            New releases publish a signed image to <code>{site.currentImageRepository}</code>: distroless,
-            with no shell or package manager, running as a non-root user. Verify it with cosign and set{" "}
-            <code>GATEWAY_IMAGE</code> to its digest instead of building.
+            Releases publish a signed image to <code>{site.currentImageRepository}</code> for linux/amd64 and
+            linux/arm64: distroless, with no shell or package manager, running as a non-root user. Verify it with
+            cosign, pull it, and set <code>GATEWAY_IMAGE</code> to its digest instead of building.
           </p>
           <p>
             On Kubernetes, the Helm chart (beta) installs the gateway, an optional CloudNativePG database and the
-            schema with one <code>helm install</code>. For production, opt into its synchronous durability policy.
+            schema with one <code>helm install</code>; migrations run only with{" "}
+            <code>--set migrations.run=true</code>. For production, opt into its synchronous durability policy.
           </p>
           <p>
             If inference has its own host name, set <code>GATEWAY_INFERENCE_BASE_URL</code> (Helm:{" "}
@@ -1071,8 +1154,8 @@ function SelfHost() {
               </li>
             </ol>
             <p className="text-sm text-brand-muted">
-              The {site.version} release predates the move to bitop-dev. Its image remains at{" "}
-              <code>{site.image.repository}</code> with its original signing identity, as shown below.
+              The {site.version} image is <code>{site.image.ref}</code>, signed by the release workflow of the{" "}
+              <code>bitop-dev/open-model-gateway</code> repository.
             </p>
             <CodeBlock label={`Verify the ${site.version} image (cosign v3 or newer)`}>{verifyImage}</CodeBlock>
             <CodeBlock label="What the Compose file runs">{composeExcerpt}</CodeBlock>
@@ -1132,8 +1215,9 @@ function OpenSource() {
               </p>
               <p>
                 It is written in Rust with Axum and PostgreSQL, with a React dashboard. Every change runs Rust tests
-                against real PostgreSQL, mock-provider and SDK contract tests, and browser tests with accessibility
-                scans for every role. No test makes a paid provider call.
+                against real PostgreSQL, mock-provider tests, the official OpenAI and Anthropic SDKs against every
+                route they cover, and browser tests with accessibility scans for every role. No test makes a paid
+                provider call.
               </p>
             </div>
             <div className="mt-6 flex flex-wrap gap-3">
@@ -1153,21 +1237,23 @@ function OpenSource() {
             </h3>
             <div className="mt-4 space-y-3 leading-relaxed text-brand-muted">
               <p>
-                The features on this page are implemented and tested with mocks and real PostgreSQL. It is development
-                software: an independent security review, a certified capacity number and wider live acceptance (sign-in
-                and SCIM have been accepted with Authentik only) are still open, so pilot it before you depend on it. The
-                Kubernetes Helm chart is beta: tested on a multi-node cluster with database failover, not yet under
-                sustained production load.
+                The features on this page are implemented and tested with mocks and real PostgreSQL; recent releases
+                made no paid or live provider calls. It is development software: there is no certified capacity number
+                or certified Claude Code run, live sign-in and SCIM acceptance passed once, with Authentik on v0.9.1, and hasn&apos;t been repeated since; no
+                independent external security review is planned, so pilot it before you depend on it. The Kubernetes
+                Helm chart is beta: tested on a multi-node cluster with database failover, not yet under sustained
+                production load.
               </p>
               <p>
-                New since {site.previousVersion}: alerts, scheduled reports and cost reconciliation, admin API tokens
-                and OpenAPI contracts, Claude Code and OpenTelemetry support, and hardening.{" "}
+                New since {site.previousVersion}: guardrails, access reviews, workspace templates and model requests,
+                video, image edits and files in requests, SDK compatibility checks and current Claude Code support,
+                and a steadier gateway under load.{" "}
                 <TextLink href="#whats-new">See what&apos;s new</TextLink>.
               </p>
               <p>
-                Planned, not built yet: content guardrails (designed), image edits and image input beyond native
-                Anthropic routes, active health checks, a video provider, Azure and Google Vertex AI connections,
-                reconciliation with OpenAI&apos;s cost export, and a Terraform provider.
+                Planned, not built yet: a Terraform provider, before 1.0. Wanted later but not scheduled: guardrails
+                that call external detection services, Azure and Google Vertex AI connections, native batches on
+                Bedrock and Vertex, image edits on OpenRouter, cache-aware routing, and more of the realtime API.
               </p>
             </div>
             <p className="mt-6 text-brand-muted">

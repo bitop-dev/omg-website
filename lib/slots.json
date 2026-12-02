@@ -1,35 +1,35 @@
 {
   "admin-usage": {
-    "alt": "Admin › Usage & costs in Open Model Gateway, Overview tab for the last 30 days: spend with the amount on hold and a link to unresolved costs, requests and tokens, each against the previous 30 days, and spend per day. Other tabs include By workspace, Holds, Scheduled reports and Provider reconciliation.",
+    "alt": "Admin › Usage & costs in Open Model Gateway, Overview tab for the last 30 days across all workspaces: spend of $22.89 with $5.23 on hold and a link to unresolved costs, 4,657 requests including 21 retries, and at least 11,399,331 tokens with 48 calls that didn't report tokens, each against the previous 30 days, above a chart of daily spend. Other tabs: Explore, By workspace, Holds, Scheduled reports and Provider reconciliation.",
     "caption": "Costs are counted in exact micro-dollars and shown rounded, with the exact amount on hover. Holds and unknown costs are shown as such, never as zero.",
     "file": "admin-usage-overview"
   },
   "admin-limits": {
-    "alt": "Admin › Settings › Defaults & limits, Team default: requests and tokens per minute, requests running at once, jobs at once, storage, keys per person and per workspace in 24 hours, and a monthly budget, with tabs for the Personal and Project defaults.",
+    "alt": "Admin › Settings › Defaults & limits, Team default tab: requests and tokens per minute, requests running at once, jobs at once, storage, keys per person and per workspace in 24 hours, and a $500 monthly budget that resets on the 1st at 00:00 UTC, with tabs for the Personal and Project defaults.",
     "caption": "Budgets and limits stack: workspace type, platform override, workspace and key. Every layer that applies is enforced."
   },
   "workspace-models": {
-    "alt": "Workspace › Models: the models this workspace can use, each with its API name, type, serving state and configured prices, two of them ticked for comparison, and two more available to add.",
+    "alt": "Workspace › Models for a Team: seven models with their API name, type, serving state and configured prices, five added to the workspace and two available to add, one of them not serving. Two are ticked, with a Compare button.",
     "caption": "Each workspace sees the models its catalogs and direct assignments allow, and nothing else."
   },
   "workspace-keys": {
-    "alt": "Workspace › API keys: how many keys were issued in the last 24 hours, then the workspace's keys with their holder, spend against any key budget, models, last use and expiry, and a risk badge on keys the key safety audit flagged.",
+    "alt": "Workspace › API keys: how many keys were issued in the last 24 hours for you and for the workspace, then the active keys with their holder or service account, spend against any key budget, model restrictions, last use, expiry and a low-risk badge on keys the key safety audit flagged.",
     "caption": "Keys belong to one workspace, carry their own limits and models, and are shown once."
   },
   "workspace-logs": {
-    "alt": "Workspace › Logs › Requests: summary figures for the period and a Refresh action above a list of requests with time, model, key and app, tokens, cost, latency, time to first token, speed, finish reason, status and attempts.",
-    "caption": "Logs keep request metadata: model, status, tokens, timing and cost. Never prompts or responses."
+    "alt": "Workspace › Logs › Requests: requests, error rate, latency, time to first token and speed for the period, then a list of requests with time, model, key and app, tokens, cost, latency, time to first token, speed, finish reason and status. Two requests show as refused by guardrails, and succeeded requests name the guardrail decision, such as redacted or monitored.",
+    "caption": "Logs keep request metadata: model, status, tokens, timing, cost and guardrail decisions. Never prompts or responses."
   },
   "admin-connections": {
-    "alt": "Admin › Connections: provider connections for Amazon Bedrock, Anthropic, OpenAI and OpenRouter (disabled), and two approved self-hosted endpoints, a vLLM cluster and an OpenAI-compatible backup, each with its endpoint or region, model count and status.",
+    "alt": "Admin › Connections: provider connections for Amazon Bedrock in eu-west-1, Anthropic, OpenAI and OpenRouter (disabled), and two approved self-hosted endpoints, a vLLM cluster and an OpenAI-compatible backup, each with its profile, endpoint or region, model count and status.",
     "caption": "Connections hold credential references, never the secrets themselves. Self-hosted endpoints need server-side approval."
   },
   "admin-key-safety": {
-    "alt": "Admin › Records › Key safety: High, Medium and Low counts of Team and Project keys that need attention, a count of personal keys, and one row per flagged key with its findings, last use, expiry and a link to its Team or Project.",
-    "caption": "The key safety audit finds keys with no expiry, no limits, an absent holder or no recent use, and offers the fix."
+    "alt": "Admin › Records › Key safety, seen read-only by a Platform Auditor: High, Medium and Low counts of Team and Project keys that need attention, a count of personal keys shown as totals only, and one row per flagged key with its findings (such as expiry too long, unused, or all models), last use, expiry and a link to its Team or Project.",
+    "caption": "The key safety audit finds keys with no or too long an expiry, no limits, a holder who has left, access to every model, no recent use or no rotation, and links to the fix."
   },
   "batch-detail": {
-    "alt": "A batch page: the running gateway batch's model, endpoint, key and input file, why it is waiting (At its batch limit), its scheduling, line outcomes, progress by line, and cost so far as a lower bound with the amount on hold.",
+    "alt": "A running gateway batch's page: its model, endpoint, API key and input file, why it is waiting (At its batch limit, with lines waiting and running), line outcomes, progress of 114 of 200 lines, completed and failed counts, and cost so far as the settled amount plus the amount on hold.",
     "caption": "Batches for any model: on the provider's batch API where it has one, otherwise run line by line by the gateway."
   }
 }
