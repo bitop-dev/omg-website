@@ -36,7 +36,7 @@ The logo is "Portal": a tunnel seen slightly off-axis, two light bands receding 
 
 ## Screenshots
 
-The page has 8 named screenshot slots in its dashboard section, listed in `lib/slots.json` with their alt text and captions. A slot without an image shows a clearly marked placeholder with the expected file name. The images in `public/images/` were taken on v0.22.0 from the fictional demo installation (omg-assets, branch `screenshots/v0.22.0`), and each slot's alt text was written from its image. When you replace an image, rewrite its alt text and check its caption the same way.
+The page has 8 named screenshot slots in its dashboard section, listed in `lib/slots.json` with their alt text and captions. A slot without an image shows a clearly marked placeholder with the expected file name. The images in `public/images/` were taken on v0.22.0 from the fictional demo installation (omg-assets, `screenshots/`), and each slot's alt text was written from its image. When you replace an image, rewrite its alt text and check its caption the same way.
 
 ```sh
 npm run images   # copy the screenshots that exist into public/images as WebP, record their sizes
