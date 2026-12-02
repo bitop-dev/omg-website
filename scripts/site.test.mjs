@@ -23,18 +23,28 @@ test("current source and release links use the transferred repositories", () => 
   }
 });
 
-test("the v0.10.0 image and signature retain their original release identity", () => {
-  assert.equal(site.version, "v0.10.0");
-  assert.equal(site.releaseDate, "2026-11-02");
-  assert.equal(site.previousVersion, "v0.6.0");
+test("the featured v0.22.0 image and signature are the organization's", () => {
+  assert.equal(site.version, "v0.22.0");
+  assert.equal(site.releaseDate, "2026-12-01");
+  assert.equal(site.previousVersion, "v0.10.0");
+  assert.equal(site.upgradeNotesUrl, `${site.repoUrl}/blob/v0.22.0/docs/releases/v0.22.0.md#upgrade`);
+  assert.equal(site.docsReleaseUrl, "https://docs.omg.bitop.dev/docs/releases/v0-22-0");
+  // From the GitHub release's open-model-gateway-v0.22.0.digest.txt asset.
   assert.deepEqual(site.image, {
-    repository: "ghcr.io/ncecere/open-model-gateway",
-    tag: "v0.10.0",
-    digest: "sha256:77a37910d5af8ef26cdacec1f7dac026ba2aee32d9de8fd8ab30c039adbcdbe6",
-    ref: "ghcr.io/ncecere/open-model-gateway:v0.10.0@sha256:77a37910d5af8ef26cdacec1f7dac026ba2aee32d9de8fd8ab30c039adbcdbe6",
-    cosignIdentity: "https://github.com/ncecere/open-model-gateway/.github/workflows/image.yml@refs/tags/v0.10.0",
+    repository: "ghcr.io/bitop-dev/open-model-gateway",
+    tag: "v0.22.0",
+    digest: "sha256:01ced072cf808d902ab7c43035a62fe5a5d0bccfbaa3b5026889e2ea34348f19",
+    ref: "ghcr.io/bitop-dev/open-model-gateway:v0.22.0@sha256:01ced072cf808d902ab7c43035a62fe5a5d0bccfbaa3b5026889e2ea34348f19",
+    cosignIdentity: "https://github.com/bitop-dev/open-model-gateway/.github/workflows/image.yml@refs/tags/v0.22.0",
     cosignIssuer: "https://token.actions.githubusercontent.com",
   });
+  assert.equal(site.image.repository, site.currentImageRepository);
+});
+
+test("no page source names the pre-transfer image path or signing identity", () => {
+  for (const path of ["lib/site.ts", "app/page.tsx", "app/layout.tsx", "README.md"]) {
+    assert.ok(!read(path).includes("ncecere/open-model-gateway"), `${path} names the old path`);
+  }
 });
 
 test("website publishing and OCI source metadata target the new organization", () => {
