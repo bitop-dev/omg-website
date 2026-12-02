@@ -167,8 +167,8 @@ function FlowArrow() {
 const gatewaySteps: { title: string; body: string }[] = [
   { title: "Identify", body: "The API key names one workspace. Revoked, expired or orphaned keys stop here." },
   { title: "Authorise", body: "The model must be in the workspace's catalog and allowed for this key." },
+  { title: "Check", body: "Guardrails, if set, look for secrets, personal data and your own patterns; a blocked request reserves nothing." },
   { title: "Reserve", body: "Every applicable limit and budget is checked, and the worst-case cost is held." },
-  { title: "Check", body: "Guardrails, if set, look for secrets, personal data and your own patterns before anything is sent." },
   { title: "Route", body: "Priority, weight and residency pick the deployment; fallbacks only if you allow them." },
   { title: "Settle", body: "The provider's reported usage is priced exactly. Unknown usage keeps its hold." },
 ];
@@ -332,8 +332,8 @@ function Features() {
                 <div className="mt-3 space-y-3 leading-relaxed text-brand-muted">
                   <p>
                     Keep the SDKs your developers already use. Change the base URL and the key; the gateway speaks
-                    each protocol natively, and every public route is checked against the official OpenAI and
-                    Anthropic SDKs in CI.
+                    each protocol natively. Every public route is listed in a checked-in inventory, and every route
+                    an official OpenAI or Anthropic SDK covers is run through those SDKs in CI.
                   </p>
                 </div>
                 <CheckList
@@ -364,7 +364,7 @@ function Features() {
                     </>,
                     <>
                       <Strong>Anything unsupported fails clearly.</Strong> Options the gateway can&apos;t honour are
-                      rejected, never silently dropped.
+                      rejected; the few it drops by design are listed in the protocol matrix.
                     </>,
                   ]}
                 />
@@ -457,9 +457,9 @@ function Features() {
             }
             bullets={[
               <>
-                <Strong>A one-step Kubernetes install (beta).</Strong> One <code>helm install</code> brings up the
-                gateway, an optional CloudNativePG-managed PostgreSQL cluster and pooler, and the schema: the migration
-                job waits for the database, and gateway pods wait for the schema instead of crash-looping. Backups
+                <Strong>A one-step Kubernetes install (beta).</Strong> One <code>helm install</code> with{" "}
+                <code>--set migrations.run=true</code> brings up the gateway, an optional CloudNativePG-managed
+                PostgreSQL cluster and pooler, and the schema: the migration job waits for the database, and gateway pods wait for the schema instead of crash-looping. Backups
                 can go through CloudNativePG&apos;s Barman Cloud plugin.
               </>,
               <>
@@ -515,8 +515,8 @@ function Features() {
               </>,
               <>
                 <Strong>Access requests:</Strong> people can ask to join a Team or Project that is open to requests,
-                and members can ask for a model from its catalog. Its owners and admins decide, and requests show
-                in everyone&apos;s notifications.
+                and members can ask for a model from its catalog. Its owners and admins decide. Approvers see pending
+                requests in their notifications, and requesters see their own decided ones.
               </>,
               <>
                 <Strong>Workspace templates:</Strong> a Team or Project with its owner, members, catalogs, models and
@@ -642,7 +642,7 @@ function Features() {
                 Admin and Auditor roles, and a removal takes effect at once.
               </>,
               <>
-                <Strong>Auditors</Strong> can open every admin page and change nothing.
+                <Strong>Auditors</Strong> can open every admin page except Admin API tokens, and change nothing.
               </>,
               <>
                 <Strong>Sign-in limits and sessions:</Strong> sign-in is rate-limited per address, dashboard
@@ -688,8 +688,8 @@ function Features() {
                 only its own scripts.
               </>,
               <>
-                <Strong>Revocations are final</Strong> in the database itself, and a restore can reapply every
-                revocation made after the backup.
+                <Strong>Revocations are final</Strong> in the database itself, and while the old database can still
+                be read, a restore can reapply every revocation made after the backup.
               </>,
               <>
                 <Strong>A published threat model</Strong> maps each threat to the code and tests that address it,
@@ -716,11 +716,13 @@ function Features() {
                 as card check digits) and your own patterns.
               </>,
               <>
-                <Strong>Monitor, block or redact</Strong> a request; monitor, block or stop a response as it streams.
+                <Strong>Monitor, block or redact</Strong> a request; monitor or block a response, or stop it
+                mid-stream.
               </>,
               <>
-                <Strong>Model rules</Strong> ask a System One model or an LLM judge from your catalog, as a billed,
-                linked request.
+                <Strong>Model rules</Strong> send the checked text to the System One model or LLM judge you choose
+                from your catalog, as a billed, linked request. Platform admins can allow only detectors that keep
+                text inside the gateway.
               </>,
               <>
                 <Strong>Decisions are recorded</Strong> with the rule and a count, never the matched text, and shown
@@ -752,7 +754,8 @@ function Features() {
                 scheduled cleanup.
               </>,
               <>
-                <Strong>Legal holds</Strong> stop all removal for a person or a team while they are in place.
+                <Strong>Legal holds</Strong> stop the gateway&apos;s own removal of a person&apos;s or a team&apos;s
+                data while they are in place.
               </>,
               <>
                 <Strong>A documented retention period</Strong> for every kind of data, and what removes it.
@@ -846,8 +849,8 @@ function Operations() {
               </>,
               <>
                 <Strong>Health and telemetry:</Strong> liveness and readiness endpoints, Prometheus metrics on their
-                own listener with example alert rules and a Grafana dashboard, a counted cause for every accounting
-                failure, and opt-in OpenTelemetry traces, metrics and operational logs.
+                own listener with example alert rules and a Grafana dashboard, a counted cause for each database
+                accounting failure, and opt-in OpenTelemetry traces, metrics and operational logs.
               </>,
               <>
                 <Strong>Backups</Strong> with checksums, lineage checks and restores only into an empty database. Never
@@ -908,7 +911,7 @@ function Screenshots() {
         <SectionHeading id="screenshots-title" eyebrow="The dashboard" title="A dashboard for workspaces and administrators">
           <p>
             Workspace admins manage their keys, models and spending. Platform admins manage connections, catalogs,
-            limits and people. Auditors see the same pages, read-only.
+            limits and people. Auditors see the same pages read-only, except Admin API tokens.
           </p>
         </SectionHeading>
         <div className="mt-12 grid gap-x-8 gap-y-12 md:grid-cols-2">
@@ -967,7 +970,7 @@ const themes: { icon: ReactNode; title: string; body: ReactNode; href: string; l
         Video on OpenAI-contract servers and OpenRouter, stored by the gateway. Inline images on every protocol,
         image edits, and uploaded files referenced by <code>file_id</code>. Messages token counting, and Claude
         Code&apos;s current requests on Anthropic, OpenAI-style and self-hosted routes. Every public route is
-        checked against the official OpenAI and Anthropic SDKs.
+        listed in an SDK inventory, and every route an official OpenAI or Anthropic SDK covers is run through it.
       </>
     ),
     href: docsPage("api/sdk-compatibility"),
@@ -980,8 +983,8 @@ const themes: { icon: ReactNode; title: string; body: ReactNode; href: string; l
       <>
         Stalled admissions are shed instead of queueing, and workspaces share each replica fairly. Routes recover
         through one probe request and can be drained. The gateway bounds its own connections. Batch runners are
-        fenced, finished requests settle after a client disconnects, and every accounting failure has a counted
-        cause.
+        fenced, finished requests settle after a client disconnects, and each database accounting failure has a
+        counted cause.
       </>
     ),
     href: docsPage("self-hosting/scaling"),
@@ -1027,7 +1030,8 @@ function WhatsNew() {
               <>
                 <Strong>Migrations 0069 to 0107.</Strong> Back up, stop every old replica and batch runner, then run{" "}
                 <code>migrate</code>, <code>grants apply</code> and <code>grants verify</code> before the new version
-                starts. One migration reads the whole request history. There are no down migrations.
+                starts. Several migrations scan or index large tables (request history, reservations, jobs): plan a
+                maintenance window. There are no down migrations.
               </>,
               <>
                 <Strong>A new image path:</Strong> from v0.19.0, <code>{site.currentImageRepository}</code> with
@@ -1043,8 +1047,12 @@ function WhatsNew() {
                 must be under 120 seconds, and the Helm chart asks liveness on the metrics port.
               </>,
               <>
-                <Strong>Stored guardrail rules run:</Strong> rules v0.20.0 couldn&apos;t run are enforced from
-                v0.21.0. Review them, and turn on video outputs before creating videos.
+                <Strong>Video needs storage:</Strong> from v0.21.0, turn on video outputs, with a file store,
+                before anyone creates a video.
+              </>,
+              <>
+                <Strong>The staging script is stricter:</Strong> from v0.17.0, <code>scripts/staging.py</code>{" "}
+                refuses a <code>staging.env</code> that sets a key twice or has CRLF line endings.
               </>,
             ]}
           />
@@ -1119,7 +1127,8 @@ function SelfHost() {
           </p>
           <p>
             On Kubernetes, the Helm chart (beta) installs the gateway, an optional CloudNativePG database and the
-            schema with one <code>helm install</code>. For production, opt into its synchronous durability policy.
+            schema with one <code>helm install</code>; migrations run only with{" "}
+            <code>--set migrations.run=true</code>. For production, opt into its synchronous durability policy.
           </p>
           <p>
             If inference has its own host name, set <code>GATEWAY_INFERENCE_BASE_URL</code> (Helm:{" "}
@@ -1230,7 +1239,7 @@ function OpenSource() {
               <p>
                 The features on this page are implemented and tested with mocks and real PostgreSQL; recent releases
                 made no paid or live provider calls. It is development software: there is no certified capacity number
-                or certified Claude Code run, live sign-in and SCIM acceptance passed once, with Authentik, and no
+                or certified Claude Code run, live sign-in and SCIM acceptance passed once, with Authentik on v0.9.1, and hasn&apos;t been repeated since; no
                 independent external security review is planned, so pilot it before you depend on it. The Kubernetes
                 Helm chart is beta: tested on a multi-node cluster with database failover, not yet under sustained
                 production load.
